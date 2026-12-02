@@ -31,13 +31,17 @@ test('validarItems: el precio lleva como máximo 2 decimales', () => {
   assert.match(mensaje([producto({ precioUnitario: 182.555 })]), /2 decimales/);
 });
 
-test('validarItems: los ítems Servicio y Título de cotizaciones anteriores se siguen aceptando al corregirlas', () => {
-  const { items, error } = validarItems([
-    { tipo: 'Título', nombre: 'Sección', cantidad: 0, precioUnitario: 0 },
-    { tipo: 'Servicio', nombre: 'Instalación', cantidad: 1, precioUnitario: 300 },
-  ]);
+test('validarItems: un Servicio entra solo con cantidad y precio, sin costo de compra', () => {
+  const { items, error } = validarItems([{ tipo: 'Servicio', nombre: 'Instalación', cantidad: 1, precioUnitario: 300 }]);
   assert.equal(error, undefined);
-  assert.equal(items.length, 2);
+  assert.equal(items[0].costoUnitario, null);
+  assert.match(mensaje([{ tipo: 'Servicio', nombre: 'Instalación', cantidad: 1, precioUnitario: 0 }]), /mayores que 0/);
+});
+
+test('validarItems: los Títulos de cotizaciones anteriores se siguen aceptando al corregirlas', () => {
+  const { items, error } = validarItems([{ tipo: 'Título', nombre: 'Sección', cantidad: 0, precioUnitario: 0 }]);
+  assert.equal(error, undefined);
+  assert.equal(items.length, 1);
 });
 
 test('validarItems: una impresora trae sus detalles; hace falta al menos un ítem con nombre', () => {

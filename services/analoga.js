@@ -4,8 +4,10 @@
 // parecidos: mismo tipo de servicio y, si hay suficientes, el mismo destino. De ellos salen:
 //   - cuánto costó y qué margen dejó un servicio así en la realidad (promedio y rango), y
 //   - cuánto se equivocó el cálculo paramétrico en promedio (desviación relativa del costo).
-// La sugerencia corrige el costo paramétrico con esa desviación: costo × (1 + desviación). Por debajo del mínimo de
-// casos que fija el jefe no se promedia ni se sugiere nada: «sin datos suficientes».
+// La desviación se mide contra el costo calculado SIN imprevistos y la sugerencia corrige el paramétrico también sin
+// ellos: (costo − imprevistos) × (1 + desviación). Los imprevistos que de verdad hubo ya están en la desviación; sumar
+// además la provisión los contaría dos veces. Por debajo del mínimo de casos que fija el jefe no se promedia ni se
+// sugiere nada: «sin datos suficientes».
 
 const { texto } = require('./hojasUtils');
 const { redondear, calcularMargen } = require('./calculoCostos');
@@ -30,9 +32,12 @@ function estadisticas(valores) {
   return { promedio: promedio(valores), min: Math.min(...valores), max: Math.max(...valores) };
 }
 
-// El costo con el que se calculó el servicio: el paramétrico o, en los históricos que no lo tienen, el estimado que
-// se había dado. Sin él (o sin costo real) el servicio no sirve para medir la desviación.
-const baseDeEstimacion = caso => (esNumero(caso.costoParametrico) && caso.costoParametrico > 0 ? caso.costoParametrico : caso.costoEstimado);
+// El costo con el que se calculó el servicio, sin la provisión de imprevistos: el paramétrico menos su provisión o, en
+// los históricos que no tienen paramétrico, el estimado que se había dado (se carga sin imprevistos, ver historico.js).
+// Sin él (o sin costo real) el servicio no sirve para medir la desviación.
+const baseDeEstimacion = caso => (esNumero(caso.costoParametrico) && caso.costoParametrico > 0
+  ? redondear(caso.costoParametrico - (esNumero(caso.imprevistosProvision) ? caso.imprevistosProvision : 0))
+  : caso.costoEstimado);
 
 const sirveParaDesviacion = caso => esNumero(baseDeEstimacion(caso)) && baseDeEstimacion(caso) > 0 && esNumero(caso.costoReal) && caso.costoReal > 0;
 
@@ -52,8 +57,8 @@ function seleccionarSimilares(casos, tipoServicio, destino, minCasos) {
 }
 
 // Lo que se sabe de los servicios similares.
-//   casos: [{ origen, referencia, tipoServicio, destino, cerradoEn, ventaSoles, costoParametrico, costoEstimado,
-//             costoReal, margenReal, entradas? }] (números como números, null si no hay dato)
+//   casos: [{ origen, referencia, tipoServicio, destino, cerradoEn, ventaSoles, costoParametrico, imprevistosProvision,
+//             costoEstimado, costoReal, margenReal, entradas? }] (números como números, null si no hay dato)
 function calcularAnaloga(casos, { tipoServicio, destino, minCasos }) {
   const { criterio, similares } = seleccionarSimilares(casos, tipoServicio, destino, minCasos);
   const n = similares.length;
@@ -112,12 +117,13 @@ function calcularAnaloga(casos, { tipoServicio, destino, minCasos }) {
   };
 }
 
-// Costo ajustado sugerido: el paramétrico corregido con la desviación histórica. null si no hay datos suficientes.
-function sugerir(analoga, { costoParametrico, ventaSoles }) {
+// Costo ajustado sugerido: el paramétrico, sin su provisión de imprevistos, corregido con la desviación histórica.
+// null si no hay datos suficientes.
+function sugerir(analoga, { costoParametrico, imprevistos = 0, ventaSoles }) {
   if (!analoga?.sugerible || !(costoParametrico > 0)) return null;
 
   const factor = analoga.desviacion.relativaPromedio;
-  const costo = redondear(costoParametrico * (1 + factor / 100));
+  const costo = redondear((costoParametrico - imprevistos) * (1 + factor / 100));
   return {
     costo,
     margen: ventaSoles > 0 ? calcularMargen(ventaSoles, costo) : null,

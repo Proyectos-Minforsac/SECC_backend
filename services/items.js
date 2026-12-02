@@ -1,12 +1,14 @@
 // Reglas de los ítems de una cotización (solo lógica, sin acceso al Excel, para poder probarla).
 //
 // Todo ítem entra con un tipo y con cantidad y precio mayores que 0; un ítem vacío ya no se convierte en "Título".
-// Servicio y Título ya no se pueden agregar, pero una cotización anterior que los trae se puede seguir corrigiendo.
+// Servicio es lo que se le cobra al cliente por el trabajo (instalación, mantenimiento...): tiene precio pero no costo de
+// compra, porque ese costo ya está en la mano de obra y los viáticos de las actividades.
+// Título ya no se puede agregar, pero una cotización anterior que lo trae se puede seguir corrigiendo.
 
 const { tieneMaximoDosDecimales } = require('./hojasUtils');
 
-const TIPOS_NUEVOS = ['Producto', 'Alquiler', 'Impresora'];
-const TIPOS_ANTERIORES = ['Servicio', 'Título'];
+const TIPOS_NUEVOS = ['Producto', 'Alquiler', 'Impresora', 'Servicio'];
+const TIPOS_ANTERIORES = ['Título'];
 
 // Devuelve { error } con lo que falta, o { items } ya normalizados (acepta `precio` o `precioUnitario`).
 function validarItems(items) {

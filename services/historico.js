@@ -7,6 +7,7 @@
 // Columnas (el orden no importa; los nombres admiten variantes y tildes):
 //   referencia*, tipoServicio*, destino, fechaCierre*, ventaSinIGV*, costoReal*, costoEstimado, imprevistos
 // (* obligatorias). `imprevistos` es la parte del costo real que fue imprevisto y ya está incluida en `costoReal`.
+// `costoEstimado` es lo que se había calculado SIN provisión de imprevistos: así lo compara el método análogo.
 
 const { texto } = require('./hojasUtils');
 const { redondear, calcularMargen } = require('./calculoCostos');

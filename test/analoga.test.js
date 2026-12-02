@@ -103,3 +103,12 @@ test('calcularAnaloga: los servicios recientes salen del más nuevo al más anti
   const a = calcularAnaloga(casos, { tipoServicio: 'Aire Acondicionado', destino: 'GENERAL', minCasos: 3 });
   assert.deepEqual(a.recientes.map(c => c.cerradoEn), ['2026-06-01', '2026-05-01', '2026-04-01', '2026-03-01', '2026-02-01']);
 });
+
+test('sin doble conteo de imprevistos: se mide y se corrige sobre el costo sin provisión', () => {
+  // Del sistema: paramétrico 1100 con 100 de provisión y real 1070 -> 7 % sobre 1000
+  const casos = [1, 2, 3].map(() => caso({ costoParametrico: 1100, imprevistosProvision: 100, costoReal: 1070 }));
+  const a = calcularAnaloga(casos, { tipoServicio: 'Aire Acondicionado', destino: 'GENERAL', minCasos: 3 });
+  assert.equal(a.desviacion.relativaPromedio, 7);
+  // Cotización de 2200 con 200 de provisión: (2200 − 200) × 1.07, no 2200 × 1.07
+  assert.equal(sugerir(a, { costoParametrico: 2200, imprevistos: 200, ventaSoles: 3000 }).costo, 2140);
+});

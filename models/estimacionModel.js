@@ -100,7 +100,11 @@ async function prepararEstimacion({ entradas, items, ventaSinIGV, moneda, solici
     destino,
     minCasos: MIN_CASOS_ANALOGA,
   });
-  const sugerencia = sugerir(analoga, { costoParametrico: resultado.costoTotal, ventaSoles: resultado.ventaSoles });
+  const sugerencia = sugerir(analoga, {
+    costoParametrico: resultado.costoTotal,
+    imprevistos: resultado.imprevistos,
+    ventaSoles: resultado.ventaSoles,
+  });
 
   // Quién la envía decide en qué estado nace (HU-17, HU-26); si falta una justificación se rechaza aquí, sin escribir nada.
   const inicial = estadoAlCrear({
